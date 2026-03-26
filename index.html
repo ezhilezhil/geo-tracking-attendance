@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Geo Attendance System</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=Syne:wght@600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+:root {
+  --bg: #0d0f14;
+  --surface: #151820;
+  --surface2: #1c2030;
+  --surface3: #242840;
+  --border: #2a2f45;
+  --accent: #4f8ef7;
+  --accent2: #7c5cfc;
+  --green: #22d3a0;
+  --red: #f75c5c;
+  --amber: #f7a84f;
+  --text: #e8ecf8;
+  --text2: #8892b0;
+  --text3: #4a5568;
+  --card-shadow: 0 4px 24px rgba(0,0,0,0.4);
+  --radius: 14px;
+  --radius-sm: 8px;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+
+/* ── LOGIN ── */
+#login-screen{
+  display:flex;align-items:center;justify-content:center;
+  min-height:100vh;padding:20px;
+  background:radial-gradient(ellipse at 30% 20%, #1a1f3a 0%, #0d0f14 60%);
+}
+.login-card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:20px;padding:48px 40px;width:100%;max-width:420px;
+  box-shadow:0 24px 80px rgba(0,0,0,0.6);
+  animation:fadeUp .5s ease;
+}
+.login-logo{display:flex;align-items:center;gap:12px;margin-bottom:32px}
+.logo-icon{
+  width:44px;height:44px;border-radius:12px;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  display:flex;align-items:center;justify-content:center;font-size:20px;
+}
+.login-logo h1{font-family:'Syne',sans-serif;font-size:18px;color:var(--text)}
+.login-logo p{font-size:12px;color:var(--text2)}
+.login-card h2{font-family:'Syne',sans-serif;font-size:26px;margin-bottom:6px}
+.login-card p.sub{color:var(--text2);font-size:14px;margin-bottom:28px}
+.form-group{margin-bottom:18px}
+.form-group label{display:block;font-size:13px;font-weight:500;color:var(--text2);margin-bottom:7px}
+.form-group input,.form-group select{
+  width:100%;padding:12px 14px;background:var(--surface2);
+  border:1px solid var(--border);border-radius:var(--radius-sm);
+  color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;
+  outline:none;transition:.2s;
+}
+.form-group input:focus,.form-group select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(79,142,247,.15)}
+.btn-primary{
+  width:100%;padding:13px;background:linear-gradient(135deg,var(--accent),var(--accent2));
+  border:none;border-radius:var(--radius-sm);color:#fff;font-family:'DM Sans',sans-serif;
+  font-size:15px;font-weight:600;cursor:pointer;transition:.2s;margin-top:6px;
+}
+.btn-primary:hover{opacity:.9;transform:translateY(-1px)}
+.btn-primary:active{transform:translateY(0)}
+.login-hint{margin-top:20px;padding:14px;background:var(--surface2);border-radius:var(--radius-sm);font-size:12.5px;color:var(--text2);line-height:1.6}
+.login-hint strong{color:var(--accent)}
+
+/* ── APP SHELL ── */
+#app{display:none;flex-direction:row;min-height:100vh}
+
+/* ── SIDEBAR ── */
+.sidebar{
+  width:240px;min-height:100vh;background:var(--surface);
+  border-right:1px solid var(--border);display:flex;flex-direction:column;
+  padding:24px 0;position:fixed;left:0;top:0;bottom:0;z-index:100;
+  transition:.3s;
+}
+.sidebar-logo{padding:0 20px 24px;border-bottom:1px solid var(--border);margin-bottom:16px}
+.sidebar-logo .logo-row{display:flex;align-items:center;gap:10px}
+.sidebar-logo h2{font-family:'Syne',sans-serif;font-size:15px;line-height:1.2}
+.sidebar-logo p{font-size:11px;color:var(--text2)}
+.nav-label{padding:8px 20px 6px;font-size:11px;font-weight:600;color:var(--text3);letter-spacing:.08em;text-transform:uppercase}
+.nav-item{
+  display:flex;align-items:center;gap:12px;padding:11px 20px;
+  cursor:pointer;transition:.15s;font-size:14px;font-weight:500;
+  color:var(--text2);border-left:3px solid transparent;
+}
+.nav-item:hover{background:var(--surface2);color:var(--text)}
+.nav-item.active{background:rgba(79,142,247,.1);color:var(--accent);border-left-color:var(--accent)}
+.nav-item .icon{font-size:17px;width:20px;text-align:center}
+.sidebar-footer{margin-top:auto;padding:16px 20px;border-top:1px solid var(--border)}
+.user-chip{display:flex;align-items:center;gap:10px}
+.user-avatar{
+  width:34px;height:34px;border-radius:50%;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;
+}
+.user-info p{font-size:13px;font-weight:600}
+.user-info span{font-size:11px;color:var(--text2)}
+.btn-logout{
+  width:100%;margin-top:10px;padding:9px;background:transparent;
+  border:1px solid var(--border);border-radius:var(--radius-sm);
+  color:var(--text2);font-family:'DM Sans',sans-serif;font-size:13px;
+  cursor:pointer;transition:.2s;display:flex;align-items:center;justify-content:center;gap:6px;
+}
+.btn-logout:hover{border-color:var(--red);color:var(--red)}
+
+/* ── MAIN ── */
+.main{margin-left:240px;flex:1;padding:28px 32px;min-height:100vh}
+.page{display:none}
+.page.active{display:block;animation:fadeUp .35s ease}
+
+/* ── PAGE HEADER ── */
+.page-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:28px;flex-wrap:wrap;gap:12px}
+.page-header h2{font-family:'Syne',sans-serif;font-size:22px}
+.page-header p{font-size:13px;color:var(--text2);margin-top:2px}
+.time-badge{
+  display:flex;align-items:center;gap:8px;padding:9px 16px;
+  background:var(--surface);border:1px solid var(--border);border-radius:30px;font-size:13px;
+}
+#live-clock{font-weight:600;color:var(--accent);font-size:15px;font-variant-numeric:tabular-nums}
+
+/* ── STAT CARDS ── */
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px;margin-bottom:28px}
+.stat-card{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+  padding:20px 22px;position:relative;overflow:hidden;
+}
+.stat-card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:3px;
+}
+.stat-card.blue::before{background:linear-gradient(90deg,var(--accent),var(--accent2))}
+.stat-card.green::before{background:linear-gradient(90deg,var(--green),#0fa37a)}
+.stat-card.red::before{background:linear-gradient(90deg,var(--red),#c9374a)}
+.stat-card.amber::before{background:linear-gradient(90deg,var(--amber),#e07b10)}
+.stat-label{font-size:12px;color:var(--text2);font-weight:500;margin-bottom:8px;text-transform:uppercase;letter-spacing:.05em}
+.stat-value{font-family:'Syne',sans-serif;font-size:32px;font-weight:700}
+.stat-icon{position:absolute;right:18px;top:18px;font-size:24px;opacity:.2}
+
+/* ── SECTION CARDS ── */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:22px}
+.card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+.card-header h3{font-family:'Syne',sans-serif;font-size:16px}
+.section-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:28px}
+@media(max-width:900px){.section-grid{grid-template-columns:1fr}}
+
+/* ── SHIFT BADGES ── */
+.shift-badge{
+  display:inline-flex;align-items:center;gap:5px;padding:4px 10px;
+  border-radius:20px;font-size:12px;font-weight:600;
+}
+.shift-morning{background:rgba(247,168,79,.12);color:var(--amber)}
+.shift-afternoon{background:rgba(79,142,247,.12);color:var(--accent)}
+.shift-night{background:rgba(124,92,252,.12);color:var(--accent2)}
+
+/* ── ATTENDANCE MARK ── */
+.mark-container{max-width:680px}
+.location-card{
+  background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);
+  padding:20px;margin-bottom:20px;display:flex;align-items:center;gap:16px;
+}
+.loc-icon{
+  width:48px;height:48px;border-radius:12px;background:var(--surface3);
+  display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;
+}
+.loc-status{font-size:13px;color:var(--text2);margin-top:2px}
+.range-badge{
+  margin-left:auto;padding:6px 14px;border-radius:20px;font-size:13px;font-weight:600;
+}
+.in-range{background:rgba(34,211,160,.12);color:var(--green)}
+.out-range{background:rgba(247,92,92,.12);color:var(--red)}
+.checking{background:rgba(247,168,79,.12);color:var(--amber)}
+
+.emp-card{
+  background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);
+  padding:20px;margin-bottom:16px;
+}
+.emp-header{display:flex;align-items:center;gap:14px;margin-bottom:16px}
+.emp-avatar{
+  width:46px;height:46px;border-radius:50%;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700;
+}
+.emp-info h4{font-size:15px;font-weight:600}
+.emp-info p{font-size:12px;color:var(--text2)}
+.att-actions{display:flex;gap:10px;flex-wrap:wrap}
+.btn-in{
+  flex:1;padding:10px;background:rgba(34,211,160,.12);border:1px solid rgba(34,211,160,.3);
+  border-radius:var(--radius-sm);color:var(--green);font-family:'DM Sans',sans-serif;
+  font-size:14px;font-weight:600;cursor:pointer;transition:.2s;
+}
+.btn-in:hover:not(:disabled){background:rgba(34,211,160,.2)}
+.btn-out{
+  flex:1;padding:10px;background:rgba(247,92,92,.12);border:1px solid rgba(247,92,92,.3);
+  border-radius:var(--radius-sm);color:var(--red);font-family:'DM Sans',sans-serif;
+  font-size:14px;font-weight:600;cursor:pointer;transition:.2s;
+}
+.btn-out:hover:not(:disabled){background:rgba(247,92,92,.2)}
+.btn-in:disabled,.btn-out:disabled{opacity:.35;cursor:not-allowed}
+.att-status{
+  display:flex;gap:10px;font-size:12px;color:var(--text2);margin-top:10px;flex-wrap:wrap;
+}
+.att-status span{display:flex;align-items:center;gap:4px}
+
+/* ── TABLE ── */
+.table-wrapper{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+thead th{
+  padding:11px 14px;text-align:left;font-size:11px;font-weight:600;
+  color:var(--text2);text-transform:uppercase;letter-spacing:.06em;
+  border-bottom:1px solid var(--border);white-space:nowrap;
+}
+tbody td{padding:13px 14px;border-bottom:1px solid rgba(42,47,69,.5)}
+tbody tr:hover td{background:var(--surface2)}
+tbody tr:last-child td{border-bottom:none}
+.status-pill{
+  display:inline-block;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:600;
+}
+.status-present{background:rgba(34,211,160,.12);color:var(--green)}
+.status-absent{background:rgba(247,92,92,.12);color:var(--red)}
+.status-partial{background:rgba(247,168,79,.12);color:var(--amber)}
+
+/* ── FILTERS ── */
+.filter-row{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.filter-row input,.filter-row select{
+  padding:9px 13px;background:var(--surface2);border:1px solid var(--border);
+  border-radius:var(--radius-sm);color:var(--text);font-family:'DM Sans',sans-serif;
+  font-size:13px;outline:none;
+}
+.filter-row input:focus,.filter-row select:focus{border-color:var(--accent)}
+
+/* ── CHART GRID ── */
+.chart-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:24px}
+@media(max-width:700px){.chart-grid{grid-template-columns:1fr}}
+.chart-box{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:22px}
+.chart-box canvas{max-height:260px}
+
+/* ── EMPLOYEES PAGE ── */
+.emp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
+.emp-profile-card{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+  padding:22px;transition:.2s;
+}
+.emp-profile-card:hover{border-color:var(--accent);transform:translateY(-2px);box-shadow:var(--card-shadow)}
+.ep-top{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.ep-avatar{
+  width:52px;height:52px;border-radius:50%;
+  background:linear-gradient(135deg,var(--accent),var(--accent2));
+  display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;
+}
+.ep-name{font-size:15px;font-weight:600}
+.ep-id{font-size:12px;color:var(--text2)}
+.ep-details{display:flex;flex-direction:column;gap:7px}
+.ep-row{display:flex;justify-content:space-between;font-size:13px}
+.ep-row span:first-child{color:var(--text2)}
+
+/* ── NOTIFICATIONS ── */
+.toast-container{position:fixed;bottom:24px;right:24px;z-index:9999;display:flex;flex-direction:column;gap:10px}
+.toast{
+  background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);
+  padding:12px 18px;font-size:14px;box-shadow:0 8px 30px rgba(0,0,0,.5);
+  display:flex;align-items:center;gap:10px;min-width:260px;
+  animation:slideIn .3s ease;
+}
+.toast.success{border-color:rgba(34,211,160,.4);color:var(--green)}
+.toast.error{border-color:rgba(247,92,92,.4);color:var(--red)}
+.toast.info{border-color:rgba(79,142,247,.4);color:var(--accent)}
+
+/* ── MOBILE ── */
+.hamburger{display:none;position:fixed;top:16px;left:16px;z-index:200;
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);
+  padding:8px 11px;cursor:pointer;font-size:18px;}
+@media(max-width:768px){
+  .hamburger{display:block}
+  .sidebar{transform:translateX(-100%)}
+  .sidebar.open{transform:translateX(0)}
+  .main{margin-left:0;padding:20px 16px;padding-top:64px}
+  .stat-grid{grid-template-columns:repeat(2,1fr)}
+  .section-grid{grid-template-columns:1fr}
+  .login-card{padding:32px 24px}
+}
+
+/* ── ANIMATIONS ── */
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+@keyframes slideIn{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:translateX(0)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+.pulse{animation:pulse 1.5s infinite}
+
+/* ── MISC ── */
+.divider{border:none;border-top:1px solid var(--border);margin:20px 0}
+.empty-state{text-align:center;padding:40px;color:var(--text2)}
+.empty-state .big{font-size:36px;margin-bottom:10px}
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:99}
+.overlay.open{display:block}
+</style>
+</head>
+<body>
+
+<!-- LOGIN SCREEN -->
+<div id="login-screen">
+  <div class="login-card">
+    <div class="login-logo">
+      <div class="logo-icon">📍</div>
+      <div>
+        <h1>Smart Geo Attendance</h1>
+        <p>Tiruvannamalai Office</p>
+      </div>
+    </div>
+    <h2>Welcome back</h2>
+    <p class="sub">Sign in to access your dashboard</p>
+    <div class="form-group">
+      <label>Username</label>
+      <input type="text" id="login-user" placeholder="admin / emp001 ... emp006" autocomplete="off">
+    </div>
+    <div class="form-group">
+      <label>Password</label>
+      <input type="password" id="login-pass" placeholder="Enter password">
+    </div>
+    <button class="btn-primary" onclick="doLogin()">Sign In →</button>
+    <div class="login-hint">
+      <strong>Demo Credentials</strong><br>
+      Admin: <strong>admin</strong> / <strong>admin123</strong><br>
+      Employee: <strong>emp001</strong> … <strong>emp006</strong> / <strong>emp123</strong>
+    </div>
+  </div>
+</div>
+
+<!-- OVERLAY FOR MOBILE -->
+<div class="overlay" id="overlay" onclick="closeSidebar()"></div>
+
+<!-- HAMBURGER -->
+<button class="hamburger" onclick="toggleSidebar()">☰</button>
+
+<!-- APP -->
+<div id="app">
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-row">
+        <div class="logo-icon" style="width:36px;height:36px;font-size:16px">📍</div>
+        <div>
+          <h2>GeoAttend</h2>
+          <p>Smart Attendance</p>
+        </div>
+      </div>
+    </div>
+    <div class="nav-label">Menu</div>
+    <div class="nav-item active" onclick="showPage('dashboard')"><span class="icon">🏠</span>Dashboard</div>
+    <div class="nav-item" onclick="showPage('mark')" id="nav-mark"><span class="icon">✅</span>Mark Attendance</div>
+    <div class="nav-item" onclick="showPage('reports')"><span class="icon">📊</span>Reports</div>
+    <div class="nav-item" onclick="showPage('employees')" id="nav-employees"><span class="icon">👥</span>Employees</div>
+    <div class="sidebar-footer">
+      <div class="user-chip">
+        <div class="user-avatar" id="sb-avatar">A</div>
+        <div class="user-info">
+          <p id="sb-name">Admin</p>
+          <span id="sb-role">Administrator</span>
+        </div>
+      </div>
+      <button class="btn-logout" onclick="doLogout()">⬡ Sign Out</button>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main class="main">
+
+    <!-- DASHBOARD PAGE -->
+    <div class="page active" id="page-dashboard">
+      <div class="page-header">
+        <div>
+          <h2>Dashboard Overview</h2>
+          <p>Tiruvannamalai Office — Real-time Attendance</p>
+        </div>
+        <div class="time-badge">
+          📅 <span id="live-date"></span> &nbsp;|&nbsp; 🕐 <span id="live-clock"></span>
+        </div>
+      </div>
+      <div class="stat-grid" id="stat-grid"></div>
+      <div class="section-grid">
+        <div class="card">
+          <div class="card-header"><h3>Shift Attendance</h3></div>
+          <div id="shift-summary"></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><h3>Today's Log</h3></div>
+          <div class="table-wrapper">
+            <table>
+              <thead><tr><th>Employee</th><th>Shift</th><th>IN</th><th>OUT</th><th>Status</th></tr></thead>
+              <tbody id="today-log"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MARK ATTENDANCE PAGE -->
+    <div class="page" id="page-mark">
+      <div class="page-header">
+        <div><h2>Mark Attendance</h2><p>Location-verified check-in / check-out</p></div>
+      </div>
+      <div class="mark-container">
+        <div class="location-card" id="loc-card">
+          <div class="loc-icon">📡</div>
+          <div>
+            <div style="font-weight:600;font-size:14px">Current Location</div>
+            <div class="loc-status" id="loc-coords">Detecting location…</div>
+          </div>
+          <div class="range-badge checking pulse" id="range-badge">Checking…</div>
+        </div>
+        <div id="emp-att-area"></div>
+      </div>
+    </div>
+
+    <!-- REPORTS PAGE -->
+    <div class="page" id="page-reports">
+      <div class="page-header"><div><h2>Attendance Reports</h2><p>Filter, analyse and export data</p></div></div>
+      <div class="card" style="margin-bottom:20px">
+        <div class="filter-row">
+          <input type="date" id="filter-date">
+          <select id="filter-shift">
+            <option value="">All Shifts</option>
+            <option value="Morning">Morning Shift</option>
+            <option value="Afternoon">Afternoon Shift</option>
+            <option value="Night">Night Shift</option>
+          </select>
+          <select id="filter-status">
+            <option value="">All Status</option>
+            <option value="Present">Present</option>
+            <option value="Absent">Absent</option>
+          </select>
+          <button class="btn-primary" style="width:auto;padding:9px 18px;margin-top:0" onclick="applyFilters()">Filter</button>
+          <button class="btn-logout" style="padding:9px 14px;width:auto;margin-top:0" onclick="resetFilters()">Reset</button>
+        </div>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>Employee</th><th>ID</th><th>Shift</th><th>Date</th><th>IN Time</th><th>OUT Time</th><th>Status</th></tr></thead>
+            <tbody id="report-table"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="chart-grid">
+        <div class="chart-box">
+          <div class="card-header"><h3>Weekly Attendance</h3></div>
+          <canvas id="barChart"></canvas>
+        </div>
+        <div class="chart-box">
+          <div class="card-header"><h3>Present vs Absent Today</h3></div>
+          <canvas id="pieChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- EMPLOYEES PAGE -->
+    <div class="page" id="page-employees">
+      <div class="page-header"><div><h2>Employees</h2><p>6 registered employees across 3 shifts</p></div></div>
+      <div class="emp-grid" id="emp-grid"></div>
+    </div>
+
+  </main>
+</div>
+
+<!-- TOASTS -->
+<div class="toast-container" id="toasts"></div>
+
+<script>
+// ════════════════════════════════════════
+//  DATA & CONSTANTS
+// ════════════════════════════════════════
+
+const OFFICE = { lat: 12.2253, lng: 79.0747, name: 'Tiruvannamalai Office' };
+const RADIUS_METERS = 200;
+
+const USERS = {
+  admin: { password: 'admin123', role: 'admin', name: 'Admin User', empId: 'ADM001' },
+  emp001: { password: 'emp123', role: 'employee', name: 'Arjun Rajan', empId: 'EMP001', shift: 'Morning' },
+  emp002: { password: 'emp123', role: 'employee', name: 'Priya Nair', empId: 'EMP002', shift: 'Morning' },
+  emp003: { password: 'emp123', role: 'employee', name: 'Karthik Vel', empId: 'EMP003', shift: 'Afternoon' },
+  emp004: { password: 'emp123', role: 'employee', name: 'Meena Devi', empId: 'EMP004', shift: 'Afternoon' },
+  emp005: { password: 'emp123', role: 'employee', name: 'Suresh Kumar', empId: 'EMP005', shift: 'Night' },
+  emp006: { password: 'emp123', role: 'employee', name: 'Ananya Bose', empId: 'EMP006', shift: 'Night' },
+};
+
+const SHIFTS = {
+  Morning:   { label: 'Morning Shift',   time: '6 AM – 2 PM',   icon: '🌅', cls: 'shift-morning' },
+  Afternoon: { label: 'Afternoon Shift', time: '2 PM – 10 PM',  icon: '☀️', cls: 'shift-afternoon' },
+  Night:     { label: 'Night Shift',     time: '10 PM – 6 AM',  icon: '🌙', cls: 'shift-night' },
+};
+
+const AVATARS = { admin:'A', emp001:'AR', emp002:'PN', emp003:'KV', emp004:'MD', emp005:'SK', emp006:'AB' };
+
+let currentUser = null;
+let locationData = { lat: null, lng: null, inRange: false, checking: true };
+let barChartInst = null, pieChartInst = null;
+
+// ════════════════════════════════════════
+//  STORAGE
+// ════════════════════════════════════════
+
+function getRecords() {
+  try { return JSON.parse(localStorage.getItem('geo_att_records') || '[]'); }
+  catch { return []; }
+}
+function saveRecords(r) {
+  localStorage.setItem('geo_att_records', JSON.stringify(r));
+}
+function todayStr() {
+  return new Date().toISOString().slice(0, 10);
+}
+function getSession() {
+  try { return JSON.parse(localStorage.getItem('geo_att_session') || 'null'); }
+  catch { return null; }
+}
+function saveSession(s) { localStorage.setItem('geo_att_session', JSON.stringify(s)); }
+function clearSession() { localStorage.removeItem('geo_att_session'); }
+
+// ════════════════════════════════════════
+//  AUTH
+// ════════════════════════════════════════
+
+function doLogin() {
+  const u = document.getElementById('login-user').value.trim().toLowerCase();
+  const p = document.getElementById('login-pass').value.trim();
+  const user = USERS[u];
+  if (!user || user.password !== p) { showToast('Invalid credentials', 'error'); return; }
+  currentUser = { username: u, ...user };
+  saveSession(currentUser);
+  bootApp();
+}
+
+function doLogout() {
+  clearSession();
+  currentUser = null;
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('login-screen').style.display = 'flex';
+}
+
+function bootApp() {
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('app').style.display = 'flex';
+  // Update sidebar user info
+  document.getElementById('sb-avatar').textContent = AVATARS[currentUser.username] || currentUser.name[0];
+  document.getElementById('sb-name').textContent = currentUser.name;
+  document.getElementById('sb-role').textContent = currentUser.role === 'admin' ? 'Administrator' : `${currentUser.shift} Shift`;
+  // Show/hide admin-only nav
+  document.getElementById('nav-mark').style.display = 'flex';
+  document.getElementById('nav-employees').style.display = currentUser.role === 'admin' ? 'flex' : 'none';
+  startClock();
+  initLocation();
+  showPage('dashboard');
+}
+
+// ════════════════════════════════════════
+//  NAVIGATION
+// ════════════════════════════════════════
+
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  const ni = document.querySelector(`.nav-item[onclick*="${id}"]`);
+  if (ni) ni.classList.add('active');
+  closeSidebar();
+
+  if (id === 'dashboard') renderDashboard();
+  if (id === 'mark') renderMarkPage();
+  if (id === 'reports') renderReports();
+  if (id === 'employees') renderEmployees();
+}
+
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('overlay').classList.toggle('open');
+}
+function closeSidebar() {
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('overlay').classList.remove('open');
+}
+
+// ════════════════════════════════════════
+//  CLOCK
+// ════════════════════════════════════════
+
+function startClock() {
+  function tick() {
+    const now = new Date();
+    const clk = document.getElementById('live-clock');
+    const dt = document.getElementById('live-date');
+    if (clk) clk.textContent = now.toLocaleTimeString('en-IN', { hour12: true });
+    if (dt) dt.textContent = now.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+  }
+  tick(); setInterval(tick, 1000);
+}
+
+// ════════════════════════════════════════
+//  GEOLOCATION
+// ════════════════════════════════════════
+
+function haversine(lat1, lng1, lat2, lng2) {
+  const R = 6371000;
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLng = (lng2 - lng1) * Math.PI / 180;
+  const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLng/2)**2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+}
+
+function initLocation() {
+  if (!navigator.geolocation) {
+    locationData = { lat: null, lng: null, inRange: false, checking: false };
+    updateLocUI();
+    return;
+  }
+  navigator.geolocation.watchPosition(pos => {
+    const { latitude: lat, longitude: lng } = pos.coords;
+    const dist = haversine(lat, lng, OFFICE.lat, OFFICE.lng);
+    locationData = { lat, lng, inRange: dist <= RADIUS_METERS, checking: false, dist: Math.round(dist) };
+    updateLocUI();
+  }, () => {
+    // For demo purposes: simulate being in office (comment this out for real GPS enforcement)
+    locationData = { lat: OFFICE.lat, lng: OFFICE.lng, inRange: true, checking: false, dist: 0, simulated: true };
+    updateLocUI();
+  }, { enableHighAccuracy: true, timeout: 8000 });
+}
+
+function updateLocUI() {
+  const badge = document.getElementById('range-badge');
+  const coords = document.getElementById('loc-coords');
+  if (!badge) return;
+  badge.classList.remove('checking', 'pulse', 'in-range', 'out-range');
+  if (locationData.checking) {
+    badge.classList.add('checking', 'pulse');
+    badge.textContent = 'Checking…';
+    coords.textContent = 'Detecting location…';
+  } else if (!locationData.lat) {
+    badge.classList.add('out-range');
+    badge.textContent = '⚠ GPS Unavailable';
+    coords.textContent = 'Could not retrieve location';
+  } else {
+    const lab = locationData.simulated ? '🔵 Demo Mode' : (locationData.inRange ? '✅ Within Office Range' : '❌ Out of Range');
+    badge.classList.add(locationData.inRange ? 'in-range' : 'out-range');
+    badge.textContent = lab;
+    coords.textContent = `Lat: ${locationData.lat.toFixed(5)}, Lng: ${locationData.lng.toFixed(5)}  |  ${locationData.dist}m from office`;
+  }
+  // re-render mark page buttons
+  document.querySelectorAll('.btn-in, .btn-out').forEach(b => {
+    const already = b.dataset.already === '1';
+    b.disabled = already || !locationData.inRange;
+  });
+}
+
+// ════════════════════════════════════════
+//  DASHBOARD
+// ════════════════════════════════════════
+
+function renderDashboard() {
+  const today = todayStr();
+  const records = getRecords().filter(r => r.date === today);
+  const allEmps = Object.values(USERS).filter(u => u.role === 'employee');
+  const presentIds = [...new Set(records.map(r => r.empId))];
+  const present = presentIds.length;
+  const absent = allEmps.length - present;
+
+  // Stats
+  const sg = document.getElementById('stat-grid');
+  sg.innerHTML = `
+    <div class="stat-card blue"><div class="stat-label">Total Employees</div><div class="stat-value">${allEmps.length}</div><div class="stat-icon">👥</div></div>
+    <div class="stat-card green"><div class="stat-label">Present Today</div><div class="stat-value">${present}</div><div class="stat-icon">✅</div></div>
+    <div class="stat-card red"><div class="stat-label">Absent Today</div><div class="stat-value">${absent}</div><div class="stat-icon">❌</div></div>
+    <div class="stat-card amber"><div class="stat-label">Shifts Active</div><div class="stat-value">3</div><div class="stat-icon">🕐</div></div>
+  `;
+
+  // Shift summary
+  const ss = document.getElementById('shift-summary');
+  ss.innerHTML = Object.entries(SHIFTS).map(([key, s]) => {
+    const shiftEmps = allEmps.filter(e => e.shift === key);
+    const shiftPresent = shiftEmps.filter(e => presentIds.includes(e.empId));
+    const pct = Math.round(shiftPresent.length / shiftEmps.length * 100);
+    return `<div style="margin-bottom:16px">
+      <div style="display:flex;justify-content:space-between;margin-bottom:6px;font-size:13px">
+        <span>${s.icon} <span class="shift-badge ${s.cls}">${s.label}</span></span>
+        <span style="color:var(--text2)">${shiftPresent.length}/${shiftEmps.length}</span>
+      </div>
+      <div style="background:var(--surface3);border-radius:4px;height:6px;overflow:hidden">
+        <div style="height:100%;width:${pct}%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:4px;transition:.5s"></div>
+      </div>
+    </div>`;
+  }).join('');
+
+  // Today's log
+  const tl = document.getElementById('today-log');
+  if (records.length === 0) {
+    tl.innerHTML = '<tr><td colspan="5" class="empty-state">No attendance marked today</td></tr>';
+    return;
+  }
+  const latest = {};
+  records.forEach(r => { if (!latest[r.empId] || r.timestamp > latest[r.empId].timestamp) latest[r.empId] = r; });
+  tl.innerHTML = allEmps.map(e => {
+    const rec = latest[e.empId];
+    const inRec = records.find(r => r.empId === e.empId && r.type === 'IN');
+    const outRec = records.find(r => r.empId === e.empId && r.type === 'OUT');
+    const status = inRec ? (outRec ? 'Present' : 'Partial') : 'Absent';
+    const cls = { Present: 'status-present', Absent: 'status-absent', Partial: 'status-partial' }[status];
+    return `<tr>
+      <td><b>${e.name}</b></td>
+      <td><span class="shift-badge ${SHIFTS[e.shift].cls}">${e.shift}</span></td>
+      <td>${inRec ? inRec.time : '—'}</td>
+      <td>${outRec ? outRec.time : '—'}</td>
+      <td><span class="status-pill ${cls}">${status}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+// ════════════════════════════════════════
+//  MARK ATTENDANCE
+// ════════════════════════════════════════
+
+function renderMarkPage() {
+  updateLocUI();
+  const today = todayStr();
+  const records = getRecords();
+  const area = document.getElementById('emp-att-area');
+
+  // Which employees to show
+  let empsToShow;
+  if (currentUser.role === 'admin') {
+    empsToShow = Object.entries(USERS).filter(([,v]) => v.role === 'employee').map(([k,v]) => ({username:k,...v}));
+  } else {
+    empsToShow = [{username: currentUser.username, ...currentUser}];
+  }
+
+  area.innerHTML = empsToShow.map(emp => {
+    const inRec = records.find(r => r.empId === emp.empId && r.date === today && r.type === 'IN');
+    const outRec = records.find(r => r.empId === emp.empId && r.date === today && r.type === 'OUT');
+    const inDis = !!inRec || !locationData.inRange;
+    const outDis = !inRec || !!outRec || !locationData.inRange;
+    const s = SHIFTS[emp.shift];
+    return `<div class="emp-card">
+      <div class="emp-header">
+        <div class="emp-avatar">${AVATARS[emp.username]||emp.name[0]}</div>
+        <div class="emp-info">
+          <h4>${emp.name}</h4>
+          <p>${emp.empId} &nbsp;·&nbsp; <span class="shift-badge ${s.cls}">${s.icon} ${emp.shift} Shift (${s.time})</span></p>
+        </div>
+      </div>
+      <div class="att-actions">
+        <button class="btn-in" ${inDis?'disabled':''} data-already="${inRec?'1':'0'}"
+          onclick="markAtt('${emp.empId}','IN','${emp.name}','${emp.shift}')">
+          🟢 Mark IN ${inRec?`(${inRec.time})`:''}
+        </button>
+        <button class="btn-out" ${outDis?'disabled':''} data-already="${outRec?'1':'0'}"
+          onclick="markAtt('${emp.empId}','OUT','${emp.name}','${emp.shift}')">
+          🔴 Mark OUT ${outRec?`(${outRec.time})`:''}
+        </button>
+      </div>
+      <div class="att-status">
+        ${inRec?`<span>✅ Checked In: ${inRec.time}</span>`:'<span>⏺ Not checked in</span>'}
+        ${outRec?`<span>🏁 Checked Out: ${outRec.time}</span>`:''}
+        ${!locationData.inRange && !locationData.checking ? '<span style="color:var(--red)">❌ Not in office range</span>' : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function markAtt(empId, type, name, shift) {
+  if (!locationData.inRange) { showToast('You are not in the office location', 'error'); return; }
+  const now = new Date();
+  const records = getRecords();
+  const today = todayStr();
+  // prevent duplicate
+  if (records.find(r => r.empId === empId && r.date === today && r.type === type)) {
+    showToast(`Already marked ${type} for today`, 'error'); return;
+  }
+  records.push({
+    empId, type, name, shift, date: today,
+    time: now.toLocaleTimeString('en-IN', { hour12: true }),
+    timestamp: now.toISOString(),
+    lat: locationData.lat, lng: locationData.lng
+  });
+  saveRecords(records);
+  showToast(`${name}: ${type} marked at ${now.toLocaleTimeString('en-IN', { hour12: true })}`, 'success');
+  renderMarkPage();
+}
+
+// ════════════════════════════════════════
+//  REPORTS
+// ════════════════════════════════════════
+
+function renderReports(filterDate, filterShift, filterStatus) {
+  const today = todayStr();
+  if (!filterDate) document.getElementById('filter-date').value = today;
+  const allEmps = Object.values(USERS).filter(u => u.role === 'employee');
+  const records = getRecords();
+  const usedDate = filterDate || today;
+
+  // Build rows
+  let rows = allEmps.map(e => {
+    const inR = records.find(r => r.empId === e.empId && r.date === usedDate && r.type === 'IN');
+    const outR = records.find(r => r.empId === e.empId && r.date === usedDate && r.type === 'OUT');
+    const status = inR ? (outR ? 'Present' : 'Partial') : 'Absent';
+    return { ...e, date: usedDate, inTime: inR?.time || '—', outTime: outR?.time || '—', status };
+  });
+  if (filterShift) rows = rows.filter(r => r.shift === filterShift);
+  if (filterStatus) rows = rows.filter(r => r.status === filterStatus);
+
+  const tb = document.getElementById('report-table');
+  if (rows.length === 0) {
+    tb.innerHTML = '<tr><td colspan="7" class="empty-state">No records found</td></tr>';
+  } else {
+    const cls = { Present: 'status-present', Absent: 'status-absent', Partial: 'status-partial' };
+    tb.innerHTML = rows.map(r => `<tr>
+      <td><b>${r.name}</b></td>
+      <td style="color:var(--text2)">${r.empId}</td>
+      <td><span class="shift-badge ${SHIFTS[r.shift].cls}">${r.shift}</span></td>
+      <td style="color:var(--text2)">${r.date}</td>
+      <td>${r.inTime}</td>
+      <td>${r.outTime}</td>
+      <td><span class="status-pill ${cls[r.status]}">${r.status}</span></td>
+    </tr>`).join('');
+  }
+
+  // Charts
+  renderCharts(rows, records, usedDate);
+}
+
+function applyFilters() {
+  renderReports(
+    document.getElementById('filter-date').value,
+    document.getElementById('filter-shift').value,
+    document.getElementById('filter-status').value
+  );
+}
+function resetFilters() {
+  document.getElementById('filter-date').value = '';
+  document.getElementById('filter-shift').value = '';
+  document.getElementById('filter-status').value = '';
+  renderReports();
+}
+
+function renderCharts(rows, records, usedDate) {
+  // Build last 7 days for bar chart
+  const days = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(); d.setDate(d.getDate() - i);
+    days.push(d.toISOString().slice(0,10));
+  }
+  const barData = days.map(d => {
+    const emps = Object.values(USERS).filter(u => u.role === 'employee');
+    return [...new Set(records.filter(r => r.date === d && r.type === 'IN').map(r => r.empId))].length;
+  });
+
+  const present = rows.filter(r => r.status === 'Present').length;
+  const absent = rows.filter(r => r.status === 'Absent').length;
+  const partial = rows.filter(r => r.status === 'Partial').length;
+
+  const chartDefaults = {
+    color: '#8892b0',
+    font: { family: 'DM Sans', size: 12 },
+  };
+  Chart.defaults.color = '#8892b0';
+  Chart.defaults.font.family = 'DM Sans';
+
+  if (barChartInst) barChartInst.destroy();
+  if (pieChartInst) pieChartInst.destroy();
+
+  barChartInst = new Chart(document.getElementById('barChart'), {
+    type: 'bar',
+    data: {
+      labels: days.map(d => new Date(d+'T00:00:00').toLocaleDateString('en-IN', {day:'numeric',month:'short'})),
+      datasets: [{ label: 'Present', data: barData,
+        backgroundColor: 'rgba(79,142,247,0.6)', borderColor: '#4f8ef7',
+        borderWidth: 1, borderRadius: 5 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { grid: { color: 'rgba(42,47,69,0.8)' }, ticks: { stepSize: 1 }, beginAtZero: true, max: 6 },
+        x: { grid: { color: 'rgba(42,47,69,0.8)' } }
+      }
+    }
+  });
+
+  pieChartInst = new Chart(document.getElementById('pieChart'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Present', 'Absent', 'Partial'],
+      datasets: [{ data: [present, absent, partial],
+        backgroundColor: ['rgba(34,211,160,0.7)', 'rgba(247,92,92,0.7)', 'rgba(247,168,79,0.7)'],
+        borderColor: ['#22d3a0', '#f75c5c', '#f7a84f'], borderWidth: 1 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position: 'bottom' } },
+      cutout: '65%'
+    }
+  });
+}
+
+// ════════════════════════════════════════
+//  EMPLOYEES PAGE
+// ════════════════════════════════════════
+
+function renderEmployees() {
+  const grid = document.getElementById('emp-grid');
+  const today = todayStr();
+  const records = getRecords().filter(r => r.date === today);
+  grid.innerHTML = Object.entries(USERS).filter(([,v]) => v.role === 'employee').map(([uname, emp]) => {
+    const inR = records.find(r => r.empId === emp.empId && r.type === 'IN');
+    const outR = records.find(r => r.empId === emp.empId && r.type === 'OUT');
+    const status = inR ? (outR ? 'Present' : 'Checked In') : 'Absent';
+    const sData = SHIFTS[emp.shift];
+    return `<div class="emp-profile-card">
+      <div class="ep-top">
+        <div class="ep-avatar">${AVATARS[uname]}</div>
+        <div><div class="ep-name">${emp.name}</div><div class="ep-id">${emp.empId}</div></div>
+      </div>
+      <div class="ep-details">
+        <div class="ep-row"><span>Shift</span><span class="shift-badge ${sData.cls}">${sData.icon} ${emp.shift}</span></div>
+        <div class="ep-row"><span>Hours</span><span style="color:var(--text)">${sData.time}</span></div>
+        <div class="ep-row"><span>Today IN</span><span>${inR ? inR.time : '—'}</span></div>
+        <div class="ep-row"><span>Today OUT</span><span>${outR ? outR.time : '—'}</span></div>
+        <div class="ep-row"><span>Status</span>
+          <span class="status-pill ${status==='Present'?'status-present':status==='Absent'?'status-absent':'status-partial'}">${status}</span>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ════════════════════════════════════════
+//  TOASTS
+// ════════════════════════════════════════
+
+function showToast(msg, type = 'info') {
+  const icon = { success: '✅', error: '❌', info: 'ℹ️' }[type];
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.innerHTML = `<span>${icon}</span><span>${msg}</span>`;
+  document.getElementById('toasts').appendChild(t);
+  setTimeout(() => t.remove(), 3500);
+}
+
+// ════════════════════════════════════════
+//  BOOT
+// ════════════════════════════════════════
+
+window.addEventListener('DOMContentLoaded', () => {
+  const sess = getSession();
+  if (sess && USERS[sess.username]) {
+    currentUser = sess;
+    bootApp();
+  }
+  // Enter key on login
+  document.getElementById('login-pass').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+});
+</script>
+</body>
+</html>
